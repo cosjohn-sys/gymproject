@@ -192,6 +192,7 @@ const closeDetails = () => {
  * ------------------------------------------------------------------ */
 const showModal = ref(false);
 const photoPreview = ref(null);
+const editingMember = ref(null);
 
 const form = useForm({
     first_name: '',
@@ -206,14 +207,32 @@ const form = useForm({
 });
 
 const openModal = () => {
+    editingMember.value = null;
     form.reset();
     form.clearErrors();
     photoPreview.value = null;
     showModal.value = true;
 };
 
+const openEditModal = (member) => {
+    editingMember.value = member;
+    form.clearErrors();
+    form.first_name = member.first_name ?? '';
+    form.last_name = member.last_name ?? '';
+    form.phone = member.phone ?? '';
+    form.email = member.email ?? '';
+    form.gender = member.gender ?? '';
+    form.address = member.address ?? '';
+    form.status = member.status ?? 'active';
+    form.membership_status = member.membership_status ?? 'active';
+    form.profile_picture = null;
+    photoPreview.value = member.profile_picture ? `/storage/${member.profile_picture}` : null;
+    showModal.value = true;
+};
+
 const closeModal = () => {
     showModal.value = false;
+    editingMember.value = null;
 };
 
 const onPhotoChange = (event) => {
@@ -223,13 +242,19 @@ const onPhotoChange = (event) => {
 };
 
 const submit = () => {
-    form.post(route('members.store'), {
+    const options = {
         onSuccess: () => {
             closeModal();
             form.reset();
             photoPreview.value = null;
         },
-    });
+    };
+
+    if (editingMember.value) {
+        form.post(route('members.update', editingMember.value.id), options);
+    } else {
+        form.post(route('members.store'), options);
+    }
 };
 </script>
 
@@ -402,7 +427,7 @@ const submit = () => {
                                                 <path d="M15 12a3 3 0 1 1-6 0 3 3 0 0 1 6 0Z" />
                                             </svg>
                                         </button>
-                                        <button type="button" class="flex h-8 w-8 items-center justify-center rounded-lg bg-blue-600 text-white transition hover:bg-blue-700">
+                                        <button type="button" class="flex h-8 w-8 items-center justify-center rounded-lg bg-blue-600 text-white transition hover:bg-blue-700" @click="openEditModal(member)">
                                             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" class="h-4 w-4">
                                                 <path d="m16.862 4.487 1.687-1.688a1.875 1.875 0 1 1 2.652 2.652L10.582 16.07a4.5 4.5 0 0 1-1.897 1.13L6 18l.8-2.685a4.5 4.5 0 0 1 1.13-1.897l8.932-8.931Zm0 0L19.5 7.125" />
                                             </svg>
@@ -604,7 +629,7 @@ const submit = () => {
             <div class="relative flex max-h-[90vh] w-full max-w-2xl flex-col overflow-hidden rounded-xl bg-white shadow-xl">
                 <!-- Modal header -->
                 <div class="flex items-center justify-between border-b border-slate-200 px-6 py-4">
-                    <h2 class="text-lg font-semibold text-slate-800">Register New Member</h2>
+                    <h2 class="text-lg font-semibold text-slate-800">{{ editingMember ? 'Edit Member' : 'Register New Member' }}</h2>
                     <button type="button" class="rounded-lg p-1 text-slate-400 transition hover:bg-slate-100 hover:text-slate-600" @click="closeModal">
                         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="h-5 w-5"><path d="M6 18 18 6M6 6l12 12" /></svg>
                     </button>
@@ -696,7 +721,7 @@ const submit = () => {
                     </button>
                     <button type="button" class="inline-flex items-center gap-2 rounded-lg bg-indigo-600 px-5 py-2 text-sm font-semibold text-white transition hover:bg-indigo-700 disabled:opacity-60" :disabled="form.processing" @click="submit">
                         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="h-4 w-4"><path d="M12 4.5v15m7.5-7.5h-15" /></svg>
-                        {{ form.processing ? 'Saving...' : 'Register Member' }}
+                        {{ form.processing ? 'Saving...' : (editingMember ? 'Update Member' : 'Register Member') }}
                     </button>
                 </div>
             </div>

@@ -72,4 +72,43 @@ class MemberController extends Controller
 
         return redirect()->route('members.index');
     }
+
+    /**
+     * Update an existing member.
+     */
+    public function update(Request $request, int $id)
+    {
+        $validated = $request->validate([
+            'first_name' => ['required', 'string', 'max:100'],
+            'last_name' => ['required', 'string', 'max:100'],
+            'phone' => ['required', 'string', 'max:20'],
+            'email' => ['nullable', 'email', 'max:150'],
+            'gender' => ['nullable', 'string', 'max:20'],
+            'address' => ['nullable', 'string'],
+            'status' => ['required', 'in:active,inactive'],
+            'membership_status' => ['required', 'in:active,inactive'],
+            'profile_picture' => ['nullable', 'image', 'mimes:jpg,jpeg,png', 'max:2048'],
+        ]);
+
+        $data = [
+            'first_name' => $validated['first_name'],
+            'last_name' => $validated['last_name'],
+            'phone' => $validated['phone'],
+            'email' => $validated['email'] ?? null,
+            'gender' => $validated['gender'] ?? null,
+            'address' => $validated['address'] ?? null,
+            'status' => $validated['status'],
+            'membership_status' => $validated['membership_status'],
+            'updated_at' => date('Y-m-d H:i:s'),
+        ];
+
+        // Only replace the photo when a new file is uploaded.
+        if ($request->hasFile('profile_picture')) {
+            $data['profile_picture'] = $request->file('profile_picture')->store('members', 'public');
+        }
+
+        DB::table('members')->where('id', $id)->update($data);
+
+        return redirect()->route('members.index');
+    }
 }
