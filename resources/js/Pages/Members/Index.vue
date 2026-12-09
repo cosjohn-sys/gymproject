@@ -1,6 +1,6 @@
 <script setup>
 import AuthenticatedLayout from '@/Layouts/AuthenticatedLayout.vue';
-import { Head, useForm } from '@inertiajs/vue3';
+import { Head, router, useForm } from '@inertiajs/vue3';
 import { computed, ref } from 'vue';
 
 const props = defineProps({
@@ -256,6 +256,29 @@ const submit = () => {
         form.post(route('members.store'), options);
     }
 };
+
+const memberToDelete = ref(null);
+
+const deleteMember = (member) => {
+    memberToDelete.value = member;
+};
+
+const cancelDelete = () => {
+    memberToDelete.value = null;
+};
+
+const confirmDelete = () => {
+    if (!memberToDelete.value) {
+        return;
+    }
+
+    router.delete(route('members.destroy', memberToDelete.value.id), {
+        preserveScroll: true,
+        onFinish: () => {
+            memberToDelete.value = null;
+        },
+    });
+};
 </script>
 
 <template>
@@ -432,7 +455,7 @@ const submit = () => {
                                                 <path d="m16.862 4.487 1.687-1.688a1.875 1.875 0 1 1 2.652 2.652L10.582 16.07a4.5 4.5 0 0 1-1.897 1.13L6 18l.8-2.685a4.5 4.5 0 0 1 1.13-1.897l8.932-8.931Zm0 0L19.5 7.125" />
                                             </svg>
                                         </button>
-                                        <button type="button" class="flex h-8 w-8 items-center justify-center rounded-lg bg-red-500 text-white transition hover:bg-red-600">
+                                        <button type="button" class="flex h-8 w-8 items-center justify-center rounded-lg bg-red-500 text-white transition hover:bg-red-600" @click="deleteMember(member)">
                                             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" class="h-4 w-4">
                                                 <path d="m14.74 9-.346 9m-4.788 0L9.26 9m9.968-3.21c.342.052.682.107 1.022.166m-1.022-.165L18.16 19.673a2.25 2.25 0 0 1-2.244 2.077H8.084a2.25 2.25 0 0 1-2.244-2.077L4.772 5.79m14.456 0a48.108 48.108 0 0 0-3.478-.397m-12 .562c.34-.059.68-.114 1.022-.165m0 0a48.11 48.11 0 0 1 3.478-.397m7.5 0v-.916c0-1.18-.91-2.164-2.09-2.201a51.964 51.964 0 0 0-3.32 0c-1.18.037-2.09 1.022-2.09 2.201v.916m7.5 0a48.667 48.667 0 0 0-7.5 0" />
                                             </svg>
@@ -722,6 +745,41 @@ const submit = () => {
                     <button type="button" class="inline-flex items-center gap-2 rounded-lg bg-indigo-600 px-5 py-2 text-sm font-semibold text-white transition hover:bg-indigo-700 disabled:opacity-60" :disabled="form.processing" @click="submit">
                         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="h-4 w-4"><path d="M12 4.5v15m7.5-7.5h-15" /></svg>
                         {{ form.processing ? 'Saving...' : (editingMember ? 'Update Member' : 'Register Member') }}
+                    </button>
+                </div>
+            </div>
+        </div>
+
+        <!-- Delete member confirmation modal -->
+        <div v-if="memberToDelete" class="fixed inset-0 z-50 flex items-center justify-center p-4">
+            <div class="absolute inset-0 bg-slate-900/50" @click="cancelDelete"></div>
+
+            <div class="relative w-full max-w-md overflow-hidden rounded-xl bg-white shadow-xl">
+                <div class="flex items-start gap-4 px-6 py-5">
+                    <span class="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-red-100 text-red-600">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" class="h-6 w-6">
+                            <path d="M12 9v3.75m-9.303 3.376c-.866 1.5.217 3.374 1.948 3.374h14.71c1.73 0 2.813-1.874 1.948-3.374L13.949 3.378c-.866-1.5-3.032-1.5-3.898 0L2.697 16.126ZM12 15.75h.007v.008H12v-.008Z" />
+                        </svg>
+                    </span>
+                    <div class="flex-1">
+                        <h2 class="text-lg font-semibold text-slate-800">Delete Member</h2>
+                        <p class="mt-1 text-sm text-slate-500">
+                            Are you sure you want to delete
+                            <span class="font-semibold text-slate-700">{{ memberToDelete ? fullName(memberToDelete) : '' }}</span>?
+                            This action cannot be undone.
+                        </p>
+                    </div>
+                </div>
+
+                <div class="flex items-center justify-end gap-3 border-t border-slate-200 px-6 py-4">
+                    <button type="button" class="rounded-lg border border-slate-200 px-5 py-2 text-sm font-semibold text-slate-600 transition hover:bg-slate-50" @click="cancelDelete">
+                        Cancel
+                    </button>
+                    <button type="button" class="inline-flex items-center gap-2 rounded-lg bg-red-500 px-5 py-2 text-sm font-semibold text-white transition hover:bg-red-600" @click="confirmDelete">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" class="h-4 w-4">
+                            <path d="m14.74 9-.346 9m-4.788 0L9.26 9m9.968-3.21c.342.052.682.107 1.022.166m-1.022-.165L18.16 19.673a2.25 2.25 0 0 1-2.244 2.077H8.084a2.25 2.25 0 0 1-2.244-2.077L4.772 5.79m14.456 0a48.108 48.108 0 0 0-3.478-.397m-12 .562c.34-.059.68-.114 1.022-.165m0 0a48.11 48.11 0 0 1 3.478-.397m7.5 0v-.916c0-1.18-.91-2.164-2.09-2.201a51.964 51.964 0 0 0-3.32 0c-1.18.037-2.09 1.022-2.09 2.201v.916m7.5 0a48.667 48.667 0 0 0-7.5 0" />
+                        </svg>
+                        Delete
                     </button>
                 </div>
             </div>

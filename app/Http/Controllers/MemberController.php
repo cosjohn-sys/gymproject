@@ -111,4 +111,14 @@ class MemberController extends Controller
 
         return redirect()->route('members.index');
     }
+
+    /**
+     * Delete a member.
+     */
+    public function destroy(int $id)
+    {
+        DB::table('members')->where('id', $id)->delete();
+
+        return redirect()->route('members.index');
+    }
 }
